@@ -1,0 +1,190 @@
+% Compile twice with XeLaTeX. Define \Chinese before \input to select Chinese.
+% Sources: handoff/run037_20261025/README.md and original_source/structured_model.py,
+% docs/TEAM_PROGRESS_FULL_20261025.md, docs/TEAMMATE054_20261025.md,
+% models/final_submission.json, and team clarifications on G' calibration.
+% Diagram styling: layered feature blocks inspired by PlotNeuralNet (Haris Iqbal).
+\documentclass[aspectratio=169]{beamer}
+\usepackage{fontspec}
+\setsansfont{Arial}
+\newcommand{\Lx}[2]{#1}
+\ifdefined\Chinese
+  \usepackage{xeCJK}
+  \setCJKsansfont{Microsoft YaHei}
+  \renewcommand{\Lx}[2]{#2}
+\fi
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{ink}{HTML}{152A3D}
+\definecolor{muted}{HTML}{476072}
+\definecolor{blue}{HTML}{18588D}
+\definecolor{teal}{HTML}{007468}
+\definecolor{amber}{HTML}{8C501B}
+\definecolor{rulegray}{HTML}{D9E3EB}
+\definecolor{paper}{HTML}{F8FAFC}
+\definecolor{netfill}{HTML}{EDF5FC}
+\definecolor{inferfill}{HTML}{E9F5F1}
+\setbeamercolor{background canvas}{bg=paper}
+\newcommand{\smallfont}{\fontsize{6.0}{7.35}\selectfont}
+\newcommand{\tagletter}[2]{\textcolor{#1}{\textbf{#2}}}
+\newcommand{\panel}[4]{\filldraw[fill=#3,draw=#4,rounded corners=2pt] #1 rectangle #2;}
+\newcommand{\branch}[5]{%
+  \foreach \dx/\dy in {.12/.10,.06/.05,0/0}{
+    \filldraw[fill=white,draw=blue!45,rounded corners=1pt]
+      ({4.25+\dx},{#1+\dy-.205}) rectangle ({6.95+\dx},{#1+\dy+.205});
+  }
+  \node[anchor=west,font=\smallfont,align=left] at (4.34,#1)
+    {\tagletter{#2}{#3}\enspace\textbf{#4}\\\hspace{.20cm}#5};
+}
+\newcommand{\stage}[5]{%
+  \node[anchor=west,text=#5,font=\fontsize{15}{16}\selectfont\bfseries] at (11.49,#1) {#2};
+  \node[anchor=west,font=\smallfont] at (12.64,#1) {\textbf{\textcolor{#5}{#3}}};
+  \node[anchor=north west,text width=4.01cm,font=\fontsize{5.8}{7.0}\selectfont] at (11.49,{#1-.25}) {#4};
+}
+\begin{document}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay,x=1cm,y=1cm,shift={(current page.south west)},
+  every node/.style={text=ink,inner sep=0},
+  edge/.style={-{Stealth[length=2.8pt]},draw=muted,line width=.48pt},
+  wire/.style={draw=muted,line width=.48pt},
+  boxtext/.style={font=\smallfont,align=center},
+  sectiontext/.style={font=\fontsize{8.5}{10}\selectfont\bfseries,anchor=west,text=blue}]
+\node[anchor=west,font=\fontsize{19}{21}\selectfont\bfseries] at (.48,8.48)
+ {\Lx{Room Occupancy Estimation with Wi-Fi CSI}{基于 Wi-Fi CSI 的室内人数估计}};
+\node[anchor=west,font=\fontsize{9}{11}\selectfont,text=muted] at (.50,7.98)
+ {\Lx{Use 600 Wi-Fi channel measurements and frame intervals to estimate room occupancy (0--4 people).}{用 600 帧 Wi-Fi CSI 和帧间隔估计室内人数（0--4 人）。}};
+\draw[rulegray] (.50,7.72)--(15.50,7.72);
+\foreach \x/\c/\id in {.50/blue/1,5.55/amber/2,10.58/teal/3}{
+  \fill[\c] (\x,7.53) rectangle ({\x+.27},7.25);
+  \node[text=white,font=\scriptsize\bfseries] at ({\x+.135},7.39) {\id};
+}
+\node[anchor=west,font=\fontsize{8.2}{9}\selectfont\bfseries] at (.88,7.39)
+ {\Lx{Read four cues in the signal}{把四种信号线索分开看}};
+\node[anchor=north west,text width=4.72cm,font=\smallfont,text=muted] at (.50,7.14)
+ {\Lx{Rooms and people both affect Wi-Fi. Four branches read background, signal changes, antenna phase and timing, then combine these cues.}{房间和人都会改变 Wi-Fi 信号。我们把背景、强弱变化、天线间相位差和变化的时间顺序分开看，再合起来判断人数。}};
+\node[anchor=west,font=\fontsize{8.2}{9}\selectfont\bfseries] at (5.93,7.39)
+ {\Lx{Reduce bias toward 1 person}{减少模型偏向「1 人」的预测}};
+\node[anchor=north west,text width=4.72cm,font=\smallfont,text=muted] at (5.55,7.14)
+ {\Lx{In training, 1-person samples outnumbered each of the 2--4-person classes. Using the organizers' unlabeled data, we lowered the 1-person score and raised scores for 2--4.}{标注训练集中，1 人样本比 2、3、4 人各类都多。我们用主办方给的无标注记录估计各类调分量，降低 1 人的预测分数，提高 2 到 4 人的预测分数。}};
+\node[anchor=west,font=\fontsize{8.2}{9}\selectfont\bfseries] at (10.96,7.39)
+ {\Lx{One signal, multiple input orders}{用多种输入顺序预测同一段信号}};
+\node[anchor=north west,text width=4.82cm,font=\smallfont,text=muted] at (10.58,7.14)
+ {\Lx{Changing antenna order or reversing time keeps the same headcount. Pooling scores makes the answer less dependent on any one ordering.}{换天线排列或把帧倒序，房间里的人数没变，模型的分数却可能变。合并多次预测，可以少依赖某一种排列。}};
+\draw[rulegray] (.50,6.16)--(15.50,6.16);
+\node[sectiontext] at (.50,5.87) {\Lx{How G$'$ turns one CSI window into a count}{G$'$ 如何从一段 Wi-Fi 信号预测人数}};
+\node[sectiontext,text=teal] at (11.49,5.87) {\Lx{Public accuracy by stage}{各阶段公开测试准确率}};
+\draw[rulegray] (11.26,1.55)--(11.26,5.91);
+\panel{(3.10,2.08)}{(8.08,5.59)}{netfill}{blue!35}
+\node[anchor=west,font=\fontsize{7}{8}\selectfont\bfseries,text=blue] at (3.25,5.37)
+ {\Lx{One four-branch model for all inputs}{每种输入都用同一个四分支模型}};
+\node[anchor=west,font=\fontsize{5.5}{6.6}\selectfont,text=blue] at (3.25,2.23)
+ {\Lx{Train: vary static features \quad Test: hold out entire rooms}{训练：改变静态特征 \quad 验证：留出整个房间}};
+\panel{(8.22,2.08)}{(11.02,5.59)}{inferfill}{teal!38}
+\node[anchor=west,font=\fontsize{7}{8}\selectfont\bfseries,text=teal] at (8.42,5.37)
+ {\Lx{Inference only}{仅在推理阶段使用}};
+\node[draw=rulegray,fill=white,rounded corners=2pt,minimum width=1.13cm,minimum height=.75cm,boxtext] (input) at (1.01,3.81)
+ {\Lx{600 frames\\+ intervals}{600 帧 CSI\\及帧间隔}};
+\node[draw=rulegray,fill=white,rounded corners=2pt,minimum width=1.18cm,minimum height=.92cm,boxtext] (views) at (2.37,3.81)
+ {\tagletter{teal}{3}\enspace\Lx{12 versions\\6 RX orders\\$\times$ fwd/rev}{同一段信号\\6 种天线顺序\\$\times$ 正放或倒放}};
+\draw[edge] (input.east)--(views.west);
+\draw[wire] (views.east)--(3.36,3.81) (3.36,2.69)--(3.36,4.76);
+\tikzset{
+ netedge/.style={draw=blue!68,line width=.39pt,-{Stealth[length=1.85pt,width=1.45pt]}},
+ netwire/.style={draw=blue!68,line width=.39pt},
+ modelhead/.style={draw=blue!45,fill=white,rounded corners=1pt,
+    align=center,font=\fontsize{5.4}{6.2}\selectfont,inner sep=2pt}
+}
+\foreach \yy/\name/\kind in {
+  4.76/{\Lx{Static amplitude}{静态幅度}}/{\Lx{CNN + MixStyle}{CNN + MixStyle}},
+  4.07/{\Lx{Dynamic CSI}{幅度变化}}/{\Lx{ResCNN}{残差 CNN}},
+  3.38/{\Lx{Relative phase}{天线间相对相位}}/{\Lx{ResCNN}{残差 CNN}},
+  2.69/{\Lx{Timed features}{动态与时间}}/{\Lx{Conv1D + attn.}{卷积 + 注意力}}}{
+  \foreach \dx/\dy in {.13/.10,.065/.05,0/0}{
+    \filldraw[fill=blue!12,draw=blue!55,line width=.32pt]
+      ({3.64+\dx},{\yy-.13+\dy}) rectangle ({3.95+\dx},{\yy+.13+\dy});
+  }
+  \draw[netedge] (3.36,\yy)--(3.62,\yy);
+  \node[anchor=west,align=left,font=\fontsize{5.55}{6.6}\selectfont] at (4.11,\yy)
+    {\textbf{\name}\\\kind};
+  \draw[netedge] (5.45,\yy)--(5.62,\yy);
+}
+\draw[netwire] (5.63,2.69)--(5.63,4.76);
+\node[modelhead,text width=1.16cm,inner xsep=1.2pt] (experts) at (6.42,4.76)
+ {\Lx{Gated experts\\4-way weighting}{门控专家\\四路加权}};
+\node[modelhead,text width=1.16cm,inner xsep=1.2pt] (direct) at (6.42,3.73)
+ {\Lx{Shared MLP\\+ direct head}{共享 MLP\\与直接分类头}};
+\node[modelhead,text width=1.16cm,inner xsep=1.2pt] (ordinal) at (6.42,2.70)
+ {\Lx{Ordinal head\\Presence + count}{有序预测头\\有人与人数等级}};
+\node[modelhead,fill=blue!12] (fuse) at (7.66,3.73)
+ {\Lx{5 scores\\0--4}{五个分数\\0--4 人}};
+\draw[netedge] (5.63,4.76)--(experts.west);
+\draw[netedge] (5.63,3.73)--(direct.west);
+\draw[netedge] (5.63,2.70)--(ordinal.west);
+\draw[netwire] (experts.east)--(7.15,4.76)--(7.15,2.70)--(ordinal.east);
+\draw[netwire] (direct.east)--(7.15,3.73);
+\fill[blue!70] (7.15,3.73) circle[radius=.65pt];
+\draw[netedge] (7.15,3.73)--(fuse.west);
+
+\node[boxtext,draw=teal!35,fill=white,rounded corners=1pt,minimum height=.53cm,minimum width=2.34cm] (cal) at (9.62,4.81)
+ {\tagletter{amber}{2}\enspace\Lx{Calibrate original Rx only\\Other orders pass through}{只校准原天线顺序的分数\\其他顺序直接进入融合}};
+\draw[edge] (fuse.east)--(8.28,3.73)--(8.28,4.81)--(cal.west);
+\draw[edge] (cal.south)--(9.62,4.43);
+\node[boxtext,anchor=north,align=left,text width=2.64cm] (route) at (9.62,4.34)
+ {\tagletter{teal}{3}\enspace\textbf{\Lx{Which scores to use}{按顺序决定用哪组分数}}\\[2pt]
+  \Lx{1. Original if it predicts 1\\2. Time pair if 0 or 2\\3. Else combine all 12}{1. 原始输入判为 1 人，保留\\2. 正反合判 0 或 2 人\\3. 其他情况合并 12 次预测}};
+\draw[edge] (9.62,3.1)--(9.62,2.91);
+\node[boxtext,draw=teal!35,fill=white,rounded corners=1pt,minimum height=.63cm,minimum width=2.34cm] at (9.62,2.58)
+ {\Lx{Final score adjustment\\Predict 0--4 people}{最后调整分数\\预测 0--4 人}};
+\stage{5.24}{37\%}{\tagletter{blue}{1}\enspace Xiaoquan}{\Lx{Trained four branches to read signal strength, its changes, antenna phase and timing, then combined their evidence.}{用 48 条标注记录训练模型，分别提取背景强弱、幅度变化、天线间相位差和时间线索，再合起来判断人数。}}{ink}
+\stage{4.00}{44\%}{\tagletter{amber}{2}\enspace Hang}{\Lx{Used unlabeled recordings to lower scores for 0 and 1 and raise scores for 2, 3 and 4.}{用无标注记录调分。0 人和 1 人的分数下调，2、3、4 人的分数上调。}}{ink}
+\stage{2.91}{54\%}{\tagletter{teal}{3}\enspace Jianye}{\Lx{If neither the original input nor the forward/reverse pair met the rules, he combined more scores: six antenna orders, each run forward and backward. This raised the number from 4 to 12.}{原始预测和正反序合并结果都不符合条件时，才合并更多分数。天线排列从 2 种增到 6 种，每种正序、倒序各跑一次，共 4 次增至 12 次。}}{teal}
+\draw[rulegray] (.50,1.42)--(15.50,1.42);
+\node[sectiontext] at (.50,1.13) {\Lx{Technical methods}{技术方法}};
+\node[anchor=north west,text width=10.34cm,font=\smallfont,text=muted] at (.50,.92)
+ {\Lx{NumPy preprocessing. PyTorch and AdamW, room/count-weighted sampling, and MixStyle (Zhou et al., ICLR 2021). Held-out room/recording validation. ONNX Runtime checks.}{NumPy 预处理，PyTorch 和 AdamW 训练，按人数和房间加权采样。MixStyle（Zhou 等，ICLR 2021）。留出记录和房间做验证，导出 ONNX 并检查。}};
+\node[sectiontext] at (11.49,1.13) {\Lx{AI usage}{AI 使用}};
+\node[anchor=north west,text width=3.99cm,font=\smallfont,text=muted] at (11.49,.92)
+ {\Lx{Claude and OpenAI Codex assisted with experiment and export scripts.}{Claude 和 OpenAI Codex 辅助编写和检查实验及导出脚本。}};
+\end{tikzpicture}
+\end{frame}
+\end{document}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

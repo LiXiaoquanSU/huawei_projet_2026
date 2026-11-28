@@ -1,0 +1,97 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{fontspec}
+\setsansfont{Arial}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,backgrounds}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{ink}{HTML}{172B40}
+\definecolor{blue}{HTML}{225E96}
+\definecolor{teal}{HTML}{056C64}
+\definecolor{arm}{HTML}{E8F2FC}
+\definecolor{mint}{HTML}{E5F5F0}
+\definecolor{paper}{HTML}{F8FAFC}
+\setbeamercolor{background canvas}{bg=paper}
+\newcommand{\labelsmall}{\fontsize{6.0}{7.4}\selectfont}
+\begin{document}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay,shift={(current page.south west)},
+ every node/.style={text=ink,inner sep=2pt},
+ route/.style={draw=blue!62,line width=.42pt,-{Stealth[length=1.9pt,width=1.55pt]}},
+ conn/.style={draw=blue!62,line width=.42pt},
+ aux/.style={route,dashed,draw=teal!80},
+ block/.style={draw=blue!60,fill=white,rounded corners=2pt,align=center,font=\labelsmall},
+ head/.style={block,fill=mint,draw=teal!52},
+ section/.style={anchor=west,font=\fontsize{9}{10}\selectfont\bfseries,text=blue}]
+\node[anchor=west,font=\fontsize{20}{22}\selectfont\bfseries] at (.43,8.50) {Four-branch Wi-Fi CSI model};
+\node[anchor=west,font=\fontsize{9}{11}\selectfont,text=blue] at (.43,7.98)
+ {The shared network scores one input at a time, before calibration and multi-view fusion.};
+\fill[arm,rounded corners=4pt] (2.75,1.75) rectangle (7.30,7.60);
+\fill[mint!55,rounded corners=4pt] (7.60,1.75) rectangle (15.56,7.60);
+\node[section] at (2.88,7.31) {Feature encoders};
+\node[section,text=teal] at (7.72,7.31) {Prediction heads};
+\node[block,minimum width=1.87cm,minimum height=.78cm] (input) at (1.3,5.10)
+ {\textbf{Wi-Fi CSI}\\600 frames + intervals};
+\node[block,minimum width=1.87cm,minimum height=.72cm] (prep) at (1.3,3.97)
+ {\textbf{Preprocess}\\Amplitude / phase / time};
+\draw[route] (input)--(prep);
+\coordinate (split) at (2.48,3.97);
+\draw[conn] (prep.east)--(split) (2.48,2.64)--(2.48,6.55);
+\foreach \row/\yy/\kind/\label in {s/6.55/Static amplitude/ResCNN, d/5.26/Dynamic amplitude/ResCNN, p/3.97/Relative antenna phase/ResCNN, t/2.64/Dynamic + phase + timing/Conv + attn.}{
+  \node[anchor=west,font=\labelsmall\bfseries] at (2.92,{\yy+.45}) {\kind};
+  \foreach \j in {0,...,3}{
+    \filldraw[fill=blue!18,draw=blue!58]
+      ({3.01+.20*\j},{\yy-.24+.055*\j}) rectangle
+      ({3.58+.20*\j},{\yy+.19+.055*\j});
+  }
+  \node[anchor=west,font=\labelsmall] at (3.06,\yy) {\label};
+  \node[block,minimum width=1.20cm,minimum height=.50cm] (proj\row) at (5.24,\yy) {Pool + project};
+  \node[block,fill=blue!12,minimum width=.80cm,minimum height=.50cm] (z\row) at (6.65,\yy) {256};
+  \draw[route] (2.48,\yy)--(2.98,\yy);
+  \draw[route] (4.20,\yy)--(proj\row);
+  \draw[route] (proj\row)--(z\row);
+}
+\node[anchor=west,font=\fontsize{5.65}{6.4}\selectfont,text=blue] at (2.91,5.95) {MixStyle during training};
+\node[anchor=west,font=\fontsize{5.65}{6.4}\selectfont,text=blue] at (2.91,2.05) {Conv1D + time encoding + 3 attention blocks};
+\node[head,minimum width=1.68cm,minimum height=.70cm] (gate) at (8.57,6.54)
+ {\textbf{Gating network}\\4 expert weights};
+\node[head,minimum width=1.68cm,minimum height=.70cm] (expert) at (8.57,5.25)
+ {\textbf{4 branch experts}\\5 scores each};
+\node[head,minimum width=1.70cm,minimum height=.70cm] (mix) at (10.54,5.87)
+ {\textbf{Expert mixture}\\Weighted mean};
+\node[head,minimum width=1.68cm,minimum height=.70cm] (mlp) at (8.57,3.56)
+ {\textbf{Shared MLP}\\4 embeddings};
+\node[head,minimum width=1.70cm,minimum height=.69cm] (classifier) at (10.54,4.55)
+ {\textbf{Direct classifier}\\5-way softmax};
+\node[head,minimum width=1.70cm,minimum height=.74cm] (ordinal) at (10.54,2.89)
+ {\textbf{Ordinal head}\\Presence + levels};
+\node[head,minimum width=1.69cm,minimum height=.68cm] (direct) at (12.48,5.23)
+ {\textbf{Direct estimates}\\50:50 average};
+\node[head,minimum width=1.69cm,minimum height=.70cm] (combine) at (12.48,3.58)
+ {\textbf{Final probabilities}\\50:50 average};
+\node[head,fill=teal!16,minimum width=1.67cm,minimum height=.74cm] (out) at (14.59,3.58)
+ {\textbf{Five log scores}\\Counts 0--4};
+\draw[conn] (zs.east)--(7.45,6.55)--(7.45,2.64)--(zt.east);
+\foreach \z/\yy in {d/5.26,p/3.97}{\draw[conn] (z\z.east)--(7.45,\yy);}
+\draw[route] (7.45,6.54)--(gate.west);
+\draw[route] (7.45,5.25)--(expert.west);
+\draw[route] (7.45,3.56)--(mlp.west);
+\draw[route] (gate.east)--(9.54,6.54)|-(mix.west);
+\draw[route] (expert.east)--(9.54,5.25)|-(mix.west);
+\draw[route] (mlp.east)--(9.56,3.56)|-(classifier.west);
+\draw[route] (mlp.east)--(9.56,3.56)|-(ordinal.west);
+\draw[route] (mix.east)--(11.52,5.87)|-(direct.west);
+\draw[route] (classifier.east)--(11.52,4.55)|-(direct.west);
+\draw[route] (direct.south)--(combine.north);
+\draw[route] (ordinal.east)--(11.52,2.89)|-(combine.west);
+\draw[route] (combine.east)--(out.west);
+\node[anchor=west,font=\labelsmall,text=teal] at (.43,1.29)
+ {Signal summary statistics also condition the gate, supplement the shared features, and inform the presence estimate.};
+\node[anchor=west,font=\labelsmall,text=blue] at (.43,.91)
+ {Each of the three residual CNNs has four stages (64, 128, 256, 384 channels). All four encoders output 256 features.};
+\end{tikzpicture}
+\end{frame}
+\end{document}
+
+
+
+
